@@ -8,7 +8,8 @@ set(SOURCES TestGUIWindowMusicNav.cpp
             TestMusicLibraryQuery.cpp)
 
 if(TARGET ${APP_NAME_LC}::MicroHttpd)
-  list(APPEND SOURCES TestMusicEmbeddedImageFileLoader.cpp)
+  list(APPEND SOURCES TestMusicEmbeddedImageFileLoader.cpp
+                      TestMusicInfoScannerArt.cpp)
 endif()
 
 core_add_test_library(music_test)
