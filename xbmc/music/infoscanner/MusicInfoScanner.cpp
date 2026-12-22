@@ -71,6 +71,22 @@ using namespace MUSIC_GRABBER;
 using namespace ADDON;
 using KODI::UTILITY::CDigest;
 
+namespace
+{
+/*!
+ * \brief Find the thumb of a scanned folder by the names in "musiclibrary.musicthumbs".
+ */
+std::string GetLocalFolderThumb(const std::string& folder)
+{
+  CFileItem item(folder, true);
+  // An http(s) folder counts as an internet stream, which has no local thumb, unless this property
+  // is set. The scanner does not read tags from streams, so a scanned folder is not a stream.
+  if (StringUtils::StartsWithNoCase(folder, "http") && StringUtils::EndsWith(folder, "/"))
+    item.SetProperty("IsHTTPDirectory", true);
+  return item.GetUserMusicThumb(true);
+}
+} // namespace
+
 CMusicInfoScanner::CMusicInfoScanner()
 : m_fileCountReader(this, "MusicFileCounter")
 {
@@ -1123,16 +1139,7 @@ void CMusicInfoScanner::FindArtForAlbums(std::vector<CAlbum>& albums, const std:
   std::string albumArt;
   if (albums.size() == 1)
   {
-    CFileItem album(path, true);
-    /*
-     If we are scanning a directory served over http(s) the root directory for an album will set
-     IsInternetStream to true which prevents scanning it for art.  As we can't reach this point
-     without having read some tags (and tags are not read from streams) we can safely check for
-     that case and set the IsHTTPDirectory property to enable scanning for art.
-    */
-    if (StringUtils::StartsWithNoCase(path, "http") && StringUtils::EndsWith(path, "/"))
-      album.SetProperty("IsHTTPDirectory", true);
-    albumArt = album.GetUserMusicThumb(true);
+    albumArt = GetLocalFolderThumb(path);
     if (!albumArt.empty())
       albums[0].art["thumb"] = albumArt;
   }
@@ -2035,8 +2042,7 @@ bool CMusicInfoScanner::AddArtistArtwork(CArtist& artist, const std::string& art
   {
     if (!artfolder.empty())
     { // Local music thumbnail images named by "musiclibrary.musicthumbs"
-      CFileItem item(artfolder, true);
-      strArt = item.GetUserMusicThumb(true);
+      strArt = GetLocalFolderThumb(artfolder);
     }
     if (strArt.empty())
       strArt = CScraperUrl::GetThumbUrl(artist.thumbURL.GetFirstUrlByType("thumb"));
@@ -2109,8 +2115,7 @@ bool CMusicInfoScanner::AddAlbumArtwork(CAlbum& album)
   {
     if (!album.strPath.empty())
     { // Local music thumbnail images named by "musiclibrary.musicthumbs"
-      CFileItem item(album.strPath, true);
-      strArt = item.GetUserMusicThumb(true);
+      strArt = GetLocalFolderThumb(album.strPath);
     }
     if (strArt.empty())
       strArt = CScraperUrl::GetThumbUrl(album.thumbURL.GetFirstUrlByType("thumb"));
