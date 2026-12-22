@@ -15,6 +15,7 @@
 #include "music/tags/MusicInfoTag.h"
 #include "music/tags/MusicInfoTagLoaderFactory.h"
 #include "utils/EmbeddedArt.h"
+#include "utils/Variant.h"
 
 using namespace MUSIC_INFO;
 
@@ -28,6 +29,10 @@ namespace
 bool GetEmbeddedThumb(const std::string& path, EmbeddedArt& art)
 {
   CFileItem item(path, false);
+  // CreateLoader() returns no loader for internet streams, and every http(s) path counts as one
+  // unless this property is set. Embedded art is only recorded for files whose tags were read, so
+  // this path is a file and not a stream.
+  item.SetProperty("IsHTTPDirectory", true);
   std::unique_ptr<IMusicInfoTagLoader> loader(CMusicInfoTagLoaderFactory::CreateLoader(item));
   CMusicInfoTag tag;
   if (loader)
